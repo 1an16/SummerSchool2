@@ -4,6 +4,9 @@ public class BoatInstantPaddleController2 : MonoBehaviour
 {
     public Rigidbody rb;
 
+    [Header("Arduino Input")]
+    public ArduinoVibrationReceiver vibrationInput;
+
 
     [Header("Paddle Transforms")]
     public Transform leftFrontPaddle;   // Keypad 7
@@ -29,6 +32,11 @@ public class BoatInstantPaddleController2 : MonoBehaviour
             rb = GetComponent<Rigidbody>();
         }
 
+        if (vibrationInput == null)
+        {
+            vibrationInput = GetComponent<ArduinoVibrationReceiver>();
+        }
+
         // 不允许上下移动和翻船
         rb.constraints =
             RigidbodyConstraints.FreezePositionY |
@@ -41,16 +49,24 @@ public class BoatInstantPaddleController2 : MonoBehaviour
 
     void Update()
     {
-        // 左下桨
-        // Keypad 1
-        // 受力方向：右上
-        if (Input.GetKeyDown(KeyCode.Keypad1))
+        // Arduino 检测到一次 VIBRATION，执行原 Keypad 1 的左下桨输入。
+        if (vibrationInput != null && vibrationInput.ConsumeVibration())
         {
             Paddle(
                 leftBackPaddle,
                 1f
             );
+            Debug.Log("Arduino vibration -> Keypad1 paddle", this);
         }
+
+        // 原 Keypad 1 输入保留，取消注释后可恢复键盘测试：
+        // if (Input.GetKeyDown(KeyCode.Keypad1))
+        // {
+        //     Paddle(
+        //         leftBackPaddle,
+        //         1f
+        //     );
+        // }
 
 
         // 右下桨
