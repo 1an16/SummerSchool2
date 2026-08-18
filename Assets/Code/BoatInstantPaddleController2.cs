@@ -49,17 +49,34 @@ public class BoatInstantPaddleController2 : MonoBehaviour
 
     void Update()
     {
-        // Arduino 检测到一次 VIBRATION，执行原 Keypad 1 的左下桨输入。
-        if (vibrationInput != null && vibrationInput.ConsumeVibration())
+        while (
+            vibrationInput != null &&
+            vibrationInput.TryConsumeInput(out ArduinoPaddleInput input)
+        )
         {
-            Paddle(
-                leftBackPaddle,
-                1f
-            );
-            Debug.Log("Arduino vibration -> Keypad1 paddle", this);
+            switch (input)
+            {
+                case ArduinoPaddleInput.Paddle1:
+                    Paddle(leftBackPaddle, 1f);
+                    break;
+
+                case ArduinoPaddleInput.Paddle3:
+                    Paddle(rightBackPaddle, -1f);
+                    break;
+
+                case ArduinoPaddleInput.Paddle9:
+                    Paddle(leftFrontPaddle, -1f);
+                    break;
+
+                case ArduinoPaddleInput.Paddle7:
+                    Paddle(rightFrontPaddle, 1f);
+                    break;
+            }
+
+            Debug.Log($"Arduino input -> {input}", this);
         }
 
-        // 原 Keypad 1 输入保留，取消注释后可恢复键盘测试：
+        // 原键盘输入保留，取消注释后可恢复键盘测试：
         // if (Input.GetKeyDown(KeyCode.Keypad1))
         // {
         //     Paddle(
@@ -67,42 +84,27 @@ public class BoatInstantPaddleController2 : MonoBehaviour
         //         1f
         //     );
         // }
-
-
-        // 右下桨
-        // Keypad 3
-        // 受力方向：左上
-        if (Input.GetKeyDown(KeyCode.Keypad3))
-        {
-            Paddle(
-                rightBackPaddle,
-                -1f
-            );
-        }
-
-
-        // 左上桨
-        // Keypad 7
-        // 受力方向：右上
-        if (Input.GetKeyDown(KeyCode.Keypad9))
-        {
-            Paddle(
-                leftFrontPaddle,
-                -1f
-            );
-        }
-
-
-        // 右上桨
-        // Keypad 9
-        // 受力方向：左上
-        if (Input.GetKeyDown(KeyCode.Keypad7))
-        {
-            Paddle(
-                rightFrontPaddle,
-                1f
-            );
-        }
+        // if (Input.GetKeyDown(KeyCode.Keypad3))
+        // {
+        //     Paddle(
+        //         rightBackPaddle,
+        //         -1f
+        //     );
+        // }
+        // if (Input.GetKeyDown(KeyCode.Keypad9))
+        // {
+        //     Paddle(
+        //         leftFrontPaddle,
+        //         -1f
+        //     );
+        // }
+        // if (Input.GetKeyDown(KeyCode.Keypad7))
+        // {
+        //     Paddle(
+        //         rightFrontPaddle,
+        //         1f
+        //     );
+        // }
     }
 
 

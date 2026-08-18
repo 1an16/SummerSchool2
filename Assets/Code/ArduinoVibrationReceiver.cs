@@ -1,7 +1,16 @@
 using System;
+using System.Collections.Concurrent;
 using System.IO.Ports;
 using System.Threading;
 using UnityEngine;
+
+public enum ArduinoPaddleInput
+{
+    Paddle1,
+    Paddle3,
+    Paddle7,
+    Paddle9
+}
 
 public class ArduinoVibrationReceiver : MonoBehaviour
 {
@@ -22,8 +31,10 @@ public class ArduinoVibrationReceiver : MonoBehaviour
     private SerialPort serialPort;
     private Thread readerThread;
     private volatile bool keepReading;
-    private int vibrationPending;
-    private string pendingMessage;
+    private readonly ConcurrentQueue<ArduinoPaddleInput> inputQueue =
+        new ConcurrentQueue<ArduinoPaddleInput>();
+    private readonly ConcurrentQueue<string> messageQueue =
+        new ConcurrentQueue<string>();
     private string pendingError;
 
     public bool IsConnected => isConnected;
@@ -37,9 +48,7 @@ public class ArduinoVibrationReceiver : MonoBehaviour
 
     void Update()
     {
-        string message = Interlocked.Exchange(ref pendingMessage, null);
-
-        if (!string.IsNullOrEmpty(message))
+        while (messageQueue.TryDequeue(out string message))
         {
             lastMessage = message;
             receivedMessageCount++;
@@ -59,9 +68,9 @@ public class ArduinoVibrationReceiver : MonoBehaviour
     }
 
 
-    public bool ConsumeVibration()
+    public bool TryConsumeInput(out ArduinoPaddleInput input)
     {
-        return Interlocked.Exchange(ref vibrationPending, 0) == 1;
+        return inputQueue.TryDequeue(out input);
     }
 
 
@@ -113,15 +122,27 @@ public class ArduinoVibrationReceiver : MonoBehaviour
             try
             {
                 string message = serialPort.ReadLine().Trim();
-                Interlocked.Exchange(ref pendingMessage, message);
+                messageQueue.Enqueue(message);
 
-                if (string.Equals(
-                    message,
-                    "VIBRATION",
-                    StringComparison.OrdinalIgnoreCase
-                ))
+                switch (message.ToUpperInvariant())
                 {
-                    Interlocked.Exchange(ref vibrationPending, 1);
+                    // 保留旧 Arduino 程序兼容：VIBRATION 等同于 PADDLE_1。
+                    case "VIBRATION":
+                    case "PADDLE_1":
+                        inputQueue.Enqueue(ArduinoPaddleInput.Paddle1);
+                        break;
+
+                    case "PADDLE_3":
+                        inputQueue.Enqueue(ArduinoPaddleInput.Paddle3);
+                        break;
+
+                    case "PADDLE_7":
+                        inputQueue.Enqueue(ArduinoPaddleInput.Paddle7);
+                        break;
+
+                    case "PADDLE_9":
+                        inputQueue.Enqueue(ArduinoPaddleInput.Paddle9);
+                        break;
                 }
             }
             catch (TimeoutException)
