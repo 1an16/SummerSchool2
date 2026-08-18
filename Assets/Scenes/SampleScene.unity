@@ -326,7 +326,7 @@ Transform:
   m_GameObject: {fileID: 149818791}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.16233596, z: -0, w: 0.9867356}
-  m_LocalPosition: {x: 2.53, y: 1.42, z: -3.08}
+  m_LocalPosition: {x: 2.53, y: 1.58, z: -3.08}
   m_LocalScale: {x: 3.2415, y: 0.6263226, z: 3.2415}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1093,8 +1093,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1677596235}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.257, z: -15.24}
+  m_LocalRotation: {x: -0, y: 0.7044467, z: -0, w: 0.709757}
+  m_LocalPosition: {x: -9.13, y: 1.305, z: 4.54}
   m_LocalScale: {x: 1, y: 0.10968, z: 3.76}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1104,7 +1104,7 @@ Transform:
   - {fileID: 253274601}
   - {fileID: 121612493}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 89.57, z: 0}
 --- !u!65 &1677596237
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1186,7 +1186,7 @@ Rigidbody:
   serializedVersion: 4
   m_Mass: 1
   m_Drag: 0
-  m_AngularDrag: 0.05
+  m_AngularDrag: 0.035
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -1201,7 +1201,7 @@ Rigidbody:
   m_UseGravity: 0
   m_IsKinematic: 0
   m_Interpolate: 0
-  m_Constraints: 4
+  m_Constraints: 116
   m_CollisionDetection: 0
 --- !u!114 &1677596244
 MonoBehaviour:
@@ -1222,7 +1222,7 @@ MonoBehaviour:
   rightFrontPaddle: {fileID: 1964867494}
   rightBackPaddle: {fileID: 1939339076}
   forwardStrength: 1
-  sideStrength: 0.02
+  sideStrength: 0.05
   maxLinearSpeed: 2
   maxAngularSpeed: 1
 --- !u!114 &1677596245
@@ -1384,7 +1384,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
@@ -1447,8 +1447,8 @@ Transform:
   m_GameObject: {fileID: 1771614104}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.136, z: 0}
-  m_LocalScale: {x: 46.939827, y: 0.22052, z: 43.73467}
+  m_LocalPosition: {x: 123.8, y: 1.136, z: 0}
+  m_LocalScale: {x: 277.27826, y: 0.22052, z: 43.73467}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -1567,6 +1567,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1885305603}
+  - component: {fileID: 1885305604}
   m_Layer: 0
   m_Name: CallTest
   m_TagString: Untagged
@@ -1589,6 +1590,24 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1885305604
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1885305601}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1a2c3d4e5f6478890abcdef12345678, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  portName: COM5
+  baudRate: 9600
+  logReceivedMessages: 1
+  isConnected: 0
+  lastMessage: 
+  receivedMessageCount: 0
 --- !u!1 &1939339075
 GameObject:
   m_ObjectHideFlags: 0
