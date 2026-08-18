@@ -1237,7 +1237,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1a2c3d4e5f6478890abcdef12345678, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  portName: COM4
+  portName: COM5
   baudRate: 9600
   logReceivedMessages: 1
   isConnected: 0
