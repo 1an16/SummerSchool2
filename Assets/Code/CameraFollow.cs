@@ -2,35 +2,61 @@ using UnityEngine;
 
 public class CameraFollow : MonoBehaviour
 {
-    public Transform target;   // 要跟随的物体
-    public Vector3 offset;     // 摄像机和物体的距离
+    [Header("Follow Target")]
+    [Tooltip("拖入 Boat 下作为相机锚点的空物体。")]
+    public Transform target;
+
+    [Tooltip("相对于 Target 本地坐标的额外位置偏移。")]
+    public Vector3 offset;
+
+    [Tooltip("相对于 Target 本地旋转的额外欧拉角偏移。")]
+    public Vector3 rotationOffset;
+
+    [Header("Smoothing")]
+    [Min(0f)]
     public float smoothSpeed = 5f;
 
-    void Start()
-    {
-        // 如果没有手动设置距离，自动计算
-        if (offset == Vector3.zero && target != null)
-        {
-            offset = transform.position - target.position;
-        }
-    }
+    [Min(0f)]
+    public float rotationSmoothSpeed = 8f;
+
 
     void LateUpdate()
     {
         if (target == null)
+        {
             return;
+        }
 
-        // 目标位置
-        Vector3 desiredPosition = target.position + offset;
+        // offset 使用 Target 的本地坐标，因此 Target 旋转时相机位置也会绕船旋转。
+        Vector3 desiredPosition = target.TransformPoint(offset);
+        Quaternion desiredRotation =
+            target.rotation * Quaternion.Euler(rotationOffset);
 
-        // 平滑移动
+        float positionBlend = GetBlendFactor(smoothSpeed);
+        float rotationBlend = GetBlendFactor(rotationSmoothSpeed);
+
         transform.position = Vector3.Lerp(
             transform.position,
             desiredPosition,
-            smoothSpeed * Time.deltaTime
+            positionBlend
         );
 
-        // 镜头始终看向物体
-        transform.LookAt(target);
+        transform.rotation = Quaternion.Slerp(
+            transform.rotation,
+            desiredRotation,
+            rotationBlend
+        );
+    }
+
+
+    float GetBlendFactor(float speed)
+    {
+        if (speed <= 0f)
+        {
+            return 1f;
+        }
+
+        // 指数平滑不受帧率影响；数值越大，跟随越紧。
+        return 1f - Mathf.Exp(-speed * Time.deltaTime);
     }
 }

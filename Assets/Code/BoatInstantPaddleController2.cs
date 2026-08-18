@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class BoatInstantPaddleController : MonoBehaviour
+public class BoatInstantPaddleController2 : MonoBehaviour
 {
     public Rigidbody rb;
 
@@ -68,11 +68,11 @@ public class BoatInstantPaddleController : MonoBehaviour
         // 左上桨
         // Keypad 7
         // 受力方向：右上
-        if (Input.GetKeyDown(KeyCode.Keypad7))
+        if (Input.GetKeyDown(KeyCode.Keypad9))
         {
             Paddle(
                 leftFrontPaddle,
-                1f
+                -1f
             );
         }
 
@@ -80,11 +80,11 @@ public class BoatInstantPaddleController : MonoBehaviour
         // 右上桨
         // Keypad 9
         // 受力方向：左上
-        if (Input.GetKeyDown(KeyCode.Keypad9))
+        if (Input.GetKeyDown(KeyCode.Keypad7))
         {
             Paddle(
                 rightFrontPaddle,
-                -1f
+                1f
             );
         }
     }
