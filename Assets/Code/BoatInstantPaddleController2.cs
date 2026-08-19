@@ -37,11 +37,8 @@ public class BoatInstantPaddleController2 : MonoBehaviour
             vibrationInput = GetComponent<ArduinoVibrationReceiver>();
         }
 
-        // 不允许上下移动和翻船
-        rb.constraints =
-            RigidbodyConstraints.FreezePositionY |
-            RigidbodyConstraints.FreezeRotationX |
-            RigidbodyConstraints.FreezeRotationZ;
+        // 浮力系统接管 Y 轴位移和 X/Z 轴旋转
+        rb.constraints = RigidbodyConstraints.None;
 
         rb.maxAngularVelocity = maxAngularSpeed;
     }
@@ -49,7 +46,7 @@ public class BoatInstantPaddleController2 : MonoBehaviour
 
     void Update()
     {
-        while (
+        /*while (
             vibrationInput != null &&
             vibrationInput.TryConsumeInput(out ArduinoPaddleInput input)
         )
@@ -74,37 +71,37 @@ public class BoatInstantPaddleController2 : MonoBehaviour
             }
 
             Debug.Log($"Arduino input -> {input}", this);
-        }
+        }*/
 
         // 原键盘输入保留，取消注释后可恢复键盘测试：
-        // if (Input.GetKeyDown(KeyCode.Keypad1))
-        // {
-        //     Paddle(
-        //         leftBackPaddle,
-        //         1f
-        //     );
-        // }
-        // if (Input.GetKeyDown(KeyCode.Keypad3))
-        // {
-        //     Paddle(
-        //         rightBackPaddle,
-        //         -1f
-        //     );
-        // }
-        // if (Input.GetKeyDown(KeyCode.Keypad9))
-        // {
-        //     Paddle(
-        //         leftFrontPaddle,
-        //         -1f
-        //     );
-        // }
-        // if (Input.GetKeyDown(KeyCode.Keypad7))
-        // {
-        //     Paddle(
-        //         rightFrontPaddle,
-        //         1f
-        //     );
-        // }
+        if (Input.GetKeyDown(KeyCode.Keypad1))
+         {
+             Paddle(
+                 leftBackPaddle,
+                 1f
+             );
+         }
+         if (Input.GetKeyDown(KeyCode.Keypad3))
+         {
+             Paddle(
+                 rightBackPaddle,
+                 -1f
+             );
+         }
+         if (Input.GetKeyDown(KeyCode.Keypad9))
+         {
+             Paddle(
+                 leftFrontPaddle,
+                 -1f
+             );
+         }
+         if (Input.GetKeyDown(KeyCode.Keypad7))
+         {
+             Paddle(
+                 rightFrontPaddle,
+                 1f
+             );
+         }
     }
 
 
