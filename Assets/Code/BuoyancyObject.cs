@@ -24,6 +24,19 @@ public class BuoyancyObject : MonoBehaviour
     [Tooltip("浸没时的角阻力系数。")]
     public float waterAngularDrag = 2f;
 
+    [Tooltip("浸没时向上速度上限，防止从深水中弹出。")]
+    public float maxUpwardSpeed = 1.5f;
+
+    [Header("稳定性")]
+    [Tooltip("质心向下偏移量（局部 Y），降低质心防止翻船。值越大越稳定。")]
+    public float centerOfMassOffset = -0.5f;
+
+    [Tooltip("最大横摇角（度），超过此值自动施加回正力矩。")]
+    public float maxRollAngle = 25f;
+
+    [Tooltip("自动回正力矩强度。")]
+    public float selfRightTorque = 5f;
+
     [Header("调试")]
     public bool showGizmos = true;
 
@@ -54,6 +67,10 @@ public class BuoyancyObject : MonoBehaviour
 
         // 开启重力，让浮力有东西可以对抗
         rb.useGravity = true;
+
+        // 降低质心，防止船体翻倒
+        rb.centerOfMass =
+            new Vector3(0f, centerOfMassOffset, 0f);
 
         // —— 算出不规则物体体积 ——
         // 有符号四面体法：对每个三角面与原点构成四面体，
@@ -132,10 +149,66 @@ public class BuoyancyObject : MonoBehaviour
                 ForceMode.Force
             );
 
-            rb.AddTorque(
-                -rb.angularVelocity * waterAngularDrag * ratio,
-                ForceMode.Force
+            // 角阻力仅作用于横摇/纵摇（X/Z 轴），
+            // 不干涉 Y 轴转向，转向由 LimitSpeed 控制。
+            Vector3 localAngVel =
+                transform.InverseTransformDirection(
+                    rb.angularVelocity
+                );
+            localAngVel.x *= 1f - waterAngularDrag * ratio
+                * Time.fixedDeltaTime;
+            localAngVel.z *= 1f - waterAngularDrag * ratio
+                * Time.fixedDeltaTime;
+            rb.angularVelocity =
+                transform.TransformDirection(localAngVel);
+
+            // 抑制向上速度：浸没比例越高限制越强，
+            // 防止从深水中弹出，但不影响正常漂浮。
+            if (rb.velocity.y > maxUpwardSpeed)
+            {
+                Vector3 v = rb.velocity;
+                v.y = Mathf.Lerp(
+                    v.y,
+                    maxUpwardSpeed,
+                    ratio * 0.5f
+                );
+                rb.velocity = v;
+            }
+
+            // —— 自动回正 ——
+            // 横摇/纵摇超过阈值时施加纠正力矩，
+            // 防止船体翻转。
+            Vector3 localUp = transform.InverseTransformVector(
+                Vector3.up
             );
+            float rollAngle =
+                Mathf.Atan2(localUp.x, localUp.y)
+                * Mathf.Rad2Deg;
+            float pitchAngle =
+                Mathf.Atan2(localUp.z, localUp.y)
+                * Mathf.Rad2Deg;
+
+            if (Mathf.Abs(rollAngle) > maxRollAngle)
+            {
+                float correction =
+                    (rollAngle - Mathf.Sign(rollAngle) * maxRollAngle)
+                    * selfRightTorque * ratio;
+                rb.AddTorque(
+                    transform.forward * -correction,
+                    ForceMode.Force
+                );
+            }
+
+            if (Mathf.Abs(pitchAngle) > maxRollAngle)
+            {
+                float correction =
+                    (pitchAngle - Mathf.Sign(pitchAngle) * maxRollAngle)
+                    * selfRightTorque * ratio;
+                rb.AddTorque(
+                    transform.right * correction,
+                    ForceMode.Force
+                );
+            }
         }
     }
 

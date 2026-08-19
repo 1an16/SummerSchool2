@@ -22,7 +22,37 @@ public class BoatInstantPaddleController2 : MonoBehaviour
 
     [Header("Speed Limit")]
     public float maxLinearSpeed = 5f;
-    public float maxAngularSpeed = 2f;
+    public float maxAngularSpeed = 5f;
+
+
+    [Header("碰撞倾斜")]
+    [Tooltip("碰撞时船身倾斜的力度，值越大倾斜越明显。")]
+    public float collisionTiltStrength = 5f;
+
+    [Tooltip("倾斜力矩上限，防止剧烈碰撞导致过度旋转。")]
+    public float maxTiltTorque = 8f;
+
+    [Tooltip("仅对此 Tag 的物体产生倾斜反应；留空则对所有碰撞生效。")]
+    public string obstacleTag = "";
+
+
+    [Header("碰撞反馈")]
+    [Tooltip("碰撞水花粒子预制体；留空则自动生成简易水花。")]
+    public ParticleSystem splashPrefab;
+
+    [Tooltip("碰撞音效；留空则不播放。")]
+    public AudioClip collisionSound;
+
+    [Tooltip("触发反馈的最小撞击速度。")]
+    public float minFeedbackImpact = 1f;
+
+    [Tooltip("音效最大音量。")]
+    [Range(0f, 1f)]
+    public float collisionSoundVolume = 0.8f;
+
+
+    private AudioSource audioSource;
+    private ParticleSystem defaultSplash;
 
 
     void Start()
@@ -41,6 +71,19 @@ public class BoatInstantPaddleController2 : MonoBehaviour
         rb.constraints = RigidbodyConstraints.None;
 
         rb.maxAngularVelocity = maxAngularSpeed;
+
+        // 音频源（复用或自动添加）
+        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null && collisionSound != null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+        }
+
+        // 无预制体时自动创建简易水花粒子
+        if (splashPrefab == null)
+        {
+            defaultSplash = CreateDefaultSplash();
+        }
     }
 
 
@@ -108,6 +151,164 @@ public class BoatInstantPaddleController2 : MonoBehaviour
     void FixedUpdate()
     {
         LimitSpeed();
+    }
+
+
+    void OnCollisionEnter(Collision collision)
+    {
+        if (rb == null)
+        {
+            return;
+        }
+
+        // 按 Tag 过滤（留空则对所有碰撞生效）
+        if (!string.IsNullOrEmpty(obstacleTag) &&
+            collision.gameObject.tag != obstacleTag)
+        {
+            return;
+        }
+
+        float impact = collision.relativeVelocity.magnitude;
+        if (impact < 0.1f)
+        {
+            return;
+        }
+
+        // 求所有接触点的平均法线
+        Vector3 avgNormal = Vector3.zero;
+        foreach (ContactPoint cp in collision.contacts)
+        {
+            avgNormal += cp.normal;
+        }
+        avgNormal.Normalize();
+
+        // 将法线转换到船的本地坐标系
+        Vector3 localNormal =
+            transform.InverseTransformDirection(avgNormal);
+
+        // 根据撞击方向施加倾斜力矩：
+        // 侧面撞击 → roll（横摇），正面/背面撞击 → pitch（纵摇）
+        Vector3 localTorque = new Vector3(
+            -localNormal.z * collisionTiltStrength * impact,
+            0f,
+            -localNormal.x * collisionTiltStrength * impact
+        );
+
+        localTorque =
+            Vector3.ClampMagnitude(localTorque, maxTiltTorque);
+
+        rb.AddRelativeTorque(localTorque, ForceMode.Impulse);
+
+        // —— 碰撞反馈：水花 + 音效 ——
+        if (impact >= minFeedbackImpact)
+        {
+            Vector3 contactPoint = collision.contacts[0].point;
+            SpawnSplash(contactPoint, avgNormal, impact);
+            PlayCollisionSound(impact);
+        }
+    }
+
+
+    /// <summary>
+    /// 在碰撞接触点生成水花粒子并播放。
+    /// </summary>
+    void SpawnSplash(
+        Vector3 position,
+        Vector3 normal,
+        float impact)
+    {
+        ParticleSystem prefab = splashPrefab != null
+            ? splashPrefab
+            : defaultSplash;
+
+        if (prefab == null)
+        {
+            return;
+        }
+
+        ParticleSystem splash = Instantiate(
+            prefab,
+            position,
+            Quaternion.LookRotation(normal)
+        );
+
+        // 粒子数随撞击力度变化
+        var main = splash.main;
+        main.maxParticles =
+            Mathf.RoundToInt(
+                Mathf.Clamp(impact * 10f, 5f, 50f)
+            );
+
+        splash.Play();
+
+        // 粒子系统结束后自动销毁
+        Destroy(
+            splash.gameObject,
+            main.startLifetimeMultiplier + 0.5f
+        );
+    }
+
+
+    /// <summary>
+    /// 播放碰撞音效，音量随撞击力度变化。
+    /// </summary>
+    void PlayCollisionSound(float impact)
+    {
+        if (collisionSound == null || audioSource == null)
+        {
+            return;
+        }
+
+        float volume = Mathf.Clamp(
+            impact / 10f,
+            0.1f,
+            collisionSoundVolume
+        );
+
+        audioSource.PlayOneShot(collisionSound, volume);
+    }
+
+
+    /// <summary>
+    /// 用代码创建一个简易水花粒子系统，无需外部资源。
+    /// </summary>
+    ParticleSystem CreateDefaultSplash()
+    {
+        GameObject obj = new GameObject("Boat_Splash");
+        obj.transform.SetParent(transform);
+        obj.transform.localPosition = Vector3.zero;
+
+        ParticleSystem ps = obj.AddComponent<ParticleSystem>();
+        var main = ps.main;
+
+        main.startColor = new Color(0.5f, 0.8f, 1f, 0.8f);
+        main.startSize = 0.08f;
+        main.startSpeed = 2f;
+        main.startLifetime = 0.6f;
+        main.maxParticles = 30;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.gravityModifier = 0.5f;
+
+        var emission = ps.emission;
+        emission.rateOverTime = 0f;
+        emission.burstCount = 1;
+        emission.SetBurst(0,
+            new ParticleSystem.Burst(0f, 30)
+        );
+
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = 30f;
+        shape.radius = 0.1f;
+
+        // 水花不可见时停止播放以节省性能
+        var renderer = obj.GetComponent<ParticleSystemRenderer>();
+        renderer.material = new Material(Shader.Find("Sprites/Default"));
+
+        ps.Stop();
+        obj.SetActive(false);
+
+        return ps;
     }
 
 
