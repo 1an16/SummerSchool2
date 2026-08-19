@@ -17,12 +17,19 @@ public class BuoyancyObject : MonoBehaviour
     [Tooltip("每轴细分数，值越大越精确但越耗性能。")]
     public int voxelResolution = 4;
 
+    [Header("浮力限制")]
+    [Tooltip("最大浮力倍数（相对重力），防止完全浸没时弹飞。1=恰好抵消重力，2=两倍向上力。")]
+    public float maxBuoyancyMultiplier = 1.2f;
+
     [Header("水阻力")]
     [Tooltip("浸没时的线性阻力系数。")]
-    public float waterLinearDrag = 2f;
+    public float waterLinearDrag = 4f;
 
     [Tooltip("浸没时的角阻力系数。")]
-    public float waterAngularDrag = 2f;
+    public float waterAngularDrag = 4f;
+
+    [Tooltip("额外的垂直速度阻尼，专治上下弹跳。")]
+    public float verticalDamping = 3f;
 
     [Header("调试")]
     public bool showGizmos = true;
@@ -32,6 +39,7 @@ public class BuoyancyObject : MonoBehaviour
     private Mesh mesh;
     private Vector3[] localVoxels;
     private float volumePerVoxel;
+    private float voxelHeight;
 
 
     void Awake()
@@ -80,6 +88,10 @@ public class BuoyancyObject : MonoBehaviour
         // 每个体素代表的体积
         volumePerVoxel = worldVolume / localVoxels.Length;
 
+        // 估算体素高度，用于深度渐变计算
+        Bounds bounds = mesh.bounds;
+        voxelHeight = bounds.size.y / voxelResolution * transform.lossyScale.y;
+
         Debug.Log(
             $"[BuoyancyObject] 世界体积={worldVolume:F4}  " +
             $"体素数={localVoxels.Length}  " +
@@ -96,44 +108,79 @@ public class BuoyancyObject : MonoBehaviour
             return;
         }
 
+        // —— 深度渐变浮力 ——
+        // 体素浸没越深力越大，接近水面时力平滑过渡，
+        // 消除二元跳变导致的振荡弹跳。
+        float totalBuoyancyForce = 0f;
         int submergedCount = 0;
 
         foreach (Vector3 lv in localVoxels)
         {
             Vector3 worldPos = transform.TransformPoint(lv);
+            float depth = waterLevel - worldPos.y;
 
-            // —— 算出吃水体积 ——
-            // 低于水面的体素即为浸没部分
-            if (worldPos.y < waterLevel)
+            if (depth <= 0f)
             {
-                submergedCount++;
-
-                // —— 浮力 = 密度 × g × 吃水体积 ——
-                // 在每个浸没体素处施加向上力，
-                // 自然产生力矩实现倾斜回正。
-                float force = waterDensity * gravity * volumePerVoxel;
-
-                rb.AddForceAtPosition(
-                    Vector3.up * force,
-                    worldPos,
-                    ForceMode.Force
-                );
+                continue;
             }
-        }
 
-        // 水阻力（与浸没比例成正比）
-        if (submergedCount > 0)
-        {
-            float ratio =
-                (float)submergedCount / localVoxels.Length;
+            submergedCount++;
 
-            rb.AddForce(
-                -rb.velocity * waterLinearDrag * ratio,
+            // 深度因子：体素完全在水面下 → 1，刚好在水面 → 0
+            float depthFactor = Mathf.Clamp01(depth / voxelHeight);
+
+            float force =
+                waterDensity * gravity * volumePerVoxel * depthFactor;
+
+            totalBuoyancyForce += force;
+
+            rb.AddForceAtPosition(
+                Vector3.up * force,
+                worldPos,
                 ForceMode.Force
             );
+        }
 
-            rb.AddTorque(
-                -rb.angularVelocity * waterAngularDrag * ratio,
+        if (submergedCount == 0)
+        {
+            return;
+        }
+
+        // —— 限制总浮力，防止完全浸没时弹飞 ——
+        // 如果总浮力超过上限，本帧追加一个反向修正力
+        float weight = rb.mass * gravity;
+        float maxForce = weight * maxBuoyancyMultiplier;
+
+        if (totalBuoyancyForce > maxForce)
+        {
+            float excess = totalBuoyancyForce - maxForce;
+            rb.AddForce(
+                Vector3.down * excess,
+                ForceMode.Force
+            );
+        }
+
+        // —— 水阻力（与浸没比例成正比） ——
+        float ratio =
+            (float)submergedCount / localVoxels.Length;
+
+        rb.AddForce(
+            -rb.velocity * waterLinearDrag * ratio,
+            ForceMode.Force
+        );
+
+        rb.AddTorque(
+            -rb.angularVelocity * waterAngularDrag * ratio,
+            ForceMode.Force
+        );
+
+        // —— 垂直速度阻尼 ——
+        // 专治水面上下弹跳，浸没越深阻尼越大
+        if (rb.velocity.y > 0f)
+        {
+            rb.AddForce(
+                Vector3.down * rb.velocity.y *
+                verticalDamping * ratio,
                 ForceMode.Force
             );
         }
